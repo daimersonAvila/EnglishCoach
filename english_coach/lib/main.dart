@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'adapters/gemini_adapter.dart';
+import 'adapters/speech_adapter.dart';
+import 'adapters/storage_adapter.dart';
+import 'core/app_theme.dart';
+import 'domain/ports.dart';
+import 'domain/usecases.dart';
+import 'presentation/viewmodels/app_viewmodel.dart';
+import 'presentation/views/home_view.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Adaptadores (infraestructura)
+  final storage = StorageAdapter();
+  final speech = SpeechAdapter();
+  final app = AppViewModel(storage);
+  await app.load();
+  final ai = GeminiAdapter(keyProvider: () => app.apiKey, modelProvider: () => app.model);
+
+  // Casos de uso (dominio) conectados a los puertos
+  final useCases = UseCases(GetLessonUseCase(ai, storage), ChatUseCase(ai), LevelTestUseCase(ai));
+
+  runApp(MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AppViewModel>.value(value: app),
+      Provider<SpeechPort>.value(value: speech),
+      Provider<UseCases>.value(value: useCases),
+    ],
+    child: const EnglishCoachApp(),
+  ));
+}
+
+class EnglishCoachApp extends StatelessWidget {
+  const EnglishCoachApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppViewModel>();
+    return MaterialApp(
+      title: 'English Coach',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: app.themeMode,
+      home: const HomeView(),
+    );
+  }
+}

@@ -1,0 +1,26 @@
+CARPETA DE IMAGENES DE LOS PERSONAJES
+=====================================
+Coloca aqui los PNG con EXACTAMENTE estos nombres (todo en minusculas).
+Formato: PNG (o WebP renombrado a .png no sirve; usa PNG real), cuadrado 1024x1024 px,
+fondo transparente o liso. El app las recorta en circulo.
+
+Hay 4 estados de animo por personaje:
+  neutral  = cara tranquila (se usa por defecto)
+  talking  = hablando (boca abierta)
+  happy    = sonriendo / celebrando
+  thinking = pensando
+
+PERSONAJE   ARCHIVOS
+-----------------------------------------------
+Emma        emma_neutral.png     emma_talking.png     emma_happy.png     emma_thinking.png
+Jack        jack_neutral.png     jack_talking.png     jack_happy.png     jack_thinking.png
+Sofia       sofia_neutral.png    sofia_talking.png    sofia_happy.png    sofia_thinking.png
+Tom         tom_neutral.png      tom_talking.png      tom_happy.png      tom_thinking.png
+Ms. Carter  carter_neutral.png   carter_talking.png   carter_happy.png   carter_thinking.png
+
+Total: 20 imagenes. Si falta alguna, la app usa la "neutral"; si falta
+tambien, muestra un circulo con la inicial del personaje. Asi puedes empezar
+con solo las 5 imagenes *_neutral.png.
+
+Despues de agregar o cambiar imagenes: detén la app y vuelve a ejecutarla
+(los assets no se recargan con hot reload).
