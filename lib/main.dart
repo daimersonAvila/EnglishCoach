@@ -7,6 +7,7 @@ import 'adapters/storage_adapter.dart';
 import 'core/app_theme.dart';
 import 'domain/ports.dart';
 import 'domain/usecases.dart';
+import 'domain/vocab_usecase.dart';
 import 'presentation/viewmodels/app_viewmodel.dart';
 import 'presentation/views/home_view.dart';
 
@@ -28,6 +29,7 @@ Future<void> main() async {
       ChangeNotifierProvider<AppViewModel>.value(value: app),
       Provider<SpeechPort>.value(value: speech),
       Provider<UseCases>.value(value: useCases),
+      Provider<VocabUseCase>.value(value: VocabUseCase(ai, storage)),
     ],
     child: const EnglishCoachApp(),
   ));

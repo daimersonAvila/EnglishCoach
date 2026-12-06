@@ -10,6 +10,7 @@ import 'chat_view.dart';
 import 'lesson_view.dart';
 import 'settings_view.dart';
 import 'test_view.dart';
+import 'vocab_view.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -114,10 +115,23 @@ class _HomeViewState extends State<HomeView> {
                         color: app.completed.contains(t.id) ? Colors.green : null,
                       ),
                       title: Text(t.title(lang)),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.forum_outlined),
-                        tooltip: S.t('practice_chat', lang),
-                        onPressed: unlocked ? () => pickTutorAndChat(context, t) : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.style_outlined),
+                            tooltip: S.t('vocab', lang),
+                            onPressed: unlocked
+                                ? () => Navigator.push(context,
+                                    MaterialPageRoute(builder: (_) => VocabView(topic: t)))
+                                : null,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.forum_outlined),
+                            tooltip: S.t('practice_chat', lang),
+                            onPressed: unlocked ? () => pickTutorAndChat(context, t) : null,
+                          ),
+                        ],
                       ),
                       onTap: unlocked
                           ? () => Navigator.push(context,

@@ -52,6 +52,16 @@ class S {
     'no_key': {'es': 'Falta tu API key. Ve a Ajustes.', 'en': 'Your API key is missing. Go to Settings.'},
     'theme': {'es': 'Cambiar tema', 'en': 'Toggle theme'},
     'question': {'es': 'Pregunta', 'en': 'Question'},
+    'vocab': {'es': 'Vocabulario', 'en': 'Vocabulary'},
+    'vocab_learn': {'es': 'Aprender', 'en': 'Learn'},
+    'vocab_quiz': {'es': 'Practicar', 'en': 'Practice'},
+    'tap_flip': {'es': 'Toca la tarjeta para ver el significado', 'en': 'Tap the card to see the meaning'},
+    'again': {'es': 'Otra vez', 'en': 'Again'},
+    'know': {'es': 'Ya lo sé', 'en': 'I know it'},
+    'quiz_prompt': {'es': '¿Cómo se dice en inglés?', 'en': 'How do you say it in English?'},
+    'knew_n': {'es': 'Palabras acertadas', 'en': 'Words you got right'},
+    'restart': {'es': 'Repetir', 'en': 'Restart'},
+    'loading_vocab': {'es': 'Preparando tu vocabulario con Gemini...', 'en': 'Preparing your vocabulary with Gemini...'},
   };
 
   static String t(String key, String lang) => _m[key]?[lang] ?? _m[key]?['en'] ?? key;
