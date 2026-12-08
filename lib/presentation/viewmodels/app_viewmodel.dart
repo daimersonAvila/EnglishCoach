@@ -17,6 +17,7 @@ class AppViewModel extends ChangeNotifier {
   String _userKey = '';
   String model = AppConfig.geminiModel;
   bool autoSpeak = true;
+  SpeechSpeed speed = SpeechSpeed.medium;
 
   Set<String> completed = {};
   Cefr unlocked = Cefr.a2;
@@ -37,6 +38,7 @@ class AppViewModel extends ChangeNotifier {
         _userKey = j['key'] ?? '';
         model = j['model'] ?? AppConfig.geminiModel;
         autoSpeak = j['autoSpeak'] ?? true;
+        speed = SpeechSpeed.values[((j['speed'] ?? 1) as int).clamp(0, 2)];
       }
       final p = await _storage.read('progress');
       if (p != null) {
@@ -57,6 +59,7 @@ class AppViewModel extends ChangeNotifier {
         'key': _userKey,
         'model': model,
         'autoSpeak': autoSpeak,
+        'speed': speed.index,
       }));
 
   Future<void> _saveProgress() => _storage.write(
@@ -83,6 +86,12 @@ class AppViewModel extends ChangeNotifier {
     if (key != null) _userKey = key;
     if (model != null && model.trim().isNotEmpty) this.model = model.trim();
     if (autoSpeak != null) this.autoSpeak = autoSpeak;
+    notifyListeners();
+    _saveSettings();
+  }
+
+  void setSpeed(SpeechSpeed s) {
+    speed = s;
     notifyListeners();
     _saveSettings();
   }

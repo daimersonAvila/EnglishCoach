@@ -124,9 +124,24 @@ class SpeechAdapter implements SpeechPort {
     return out.where((e) => e.trim().isNotEmpty).toList();
   }
 
+  double _rate(SpeechSpeed s) {
+    final base = kIsWeb ? _webRate : _mobileRate;
+    final factor = switch (s) {
+      SpeechSpeed.slow => 0.65,
+      SpeechSpeed.medium => 1.0,
+      SpeechSpeed.fast => 1.3,
+    };
+    final r = base * factor;
+    return kIsWeb ? r : r.clamp(0.1, 1.0).toDouble();
+  }
+
   @override
-  Future<void> speak(String text, String locale) async {
+  Future<void> speak(String text, String locale,
+      {SpeechSpeed speed = SpeechSpeed.medium}) async {
     await _initTts();
+    try {
+      await _tts.setSpeechRate(_rate(speed));
+    } catch (_) {}
     final id = ++_speakId;
     await _tts.stop();
     await _tts.setLanguage(locale);

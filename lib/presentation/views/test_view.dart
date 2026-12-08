@@ -7,6 +7,7 @@ import '../../domain/usecases.dart';
 import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/test_viewmodel.dart';
 import '../widgets/common.dart';
+import '../widgets/speak_widgets.dart';
 
 class TestView extends StatelessWidget {
   final Cefr level;
@@ -84,7 +85,10 @@ class _TestBody extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text('${S.t('test_title', lang)} ${level.label}')),
+      appBar: AppBar(
+        title: Text('${S.t('test_title', lang)} ${level.label}'),
+        actions: const [SpeedMenuButton()],
+      ),
       body: SafeArea(child: body),
     );
   }
