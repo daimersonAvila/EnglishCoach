@@ -7,11 +7,8 @@ import '../../domain/ports.dart';
 import '../../domain/usecases.dart';
 import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/chat_viewmodel.dart';
-import '../widgets/speak_widgets.dart';
-import '../widgets/word_text.dart';
 import '../widgets/tutor_avatar.dart';
 
-/// Pantalla de llamada con el tutor.
 class ChatView extends StatelessWidget {
   final Tutor tutor;
   final Topic topic;
@@ -23,41 +20,37 @@ class ChatView extends StatelessWidget {
       create: (c) => ChatViewModel(c.read<UseCases>().chat, c.read<SpeechPort>(),
           c.read<AppViewModel>(), tutor, topic)
         ..start(),
-      child: _CallBody(tutor: tutor, topic: topic),
+      child: _ChatBody(tutor: tutor, topic: topic),
     );
   }
 }
 
-class _CallBody extends StatefulWidget {
+class _ChatBody extends StatefulWidget {
   final Tutor tutor;
   final Topic topic;
-  const _CallBody({required this.tutor, required this.topic});
+  const _ChatBody({required this.tutor, required this.topic});
   @override
-  State<_CallBody> createState() => _CallBodyState();
+  State<_ChatBody> createState() => _ChatBodyState();
 }
 
-class _CallBodyState extends State<_CallBody> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100))
-    ..repeat(reverse: true);
+class _ChatBodyState extends State<_ChatBody> {
+  final _ctrl = TextEditingController();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _ctrl.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  String _fmt(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
-  Future<void> _hangUp(ChatViewModel vm, String lang) async {
-    await vm.hangUp();
-    if (!mounted) return;
-    if (vm.messages.length >= 2) await _summary(vm, lang);
-    if (mounted) Navigator.pop(context);
+  void _toEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent + 120,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
   }
 
   Future<void> _summary(ChatViewModel vm, String lang) async {
@@ -84,313 +77,158 @@ class _CallBodyState extends State<_CallBody> with SingleTickerProviderStateMixi
     );
   }
 
-  void _typeSheet(ChatViewModel vm, String lang) {
-    final ctrl = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(c).viewInsets.bottom),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              controller: ctrl,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: S.t('type_msg', lang),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-              ),
-              onSubmitted: (t) {
-                vm.send(t);
-                Navigator.pop(c);
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-            icon: const Icon(Icons.send),
-            onPressed: () {
-              vm.send(ctrl.text);
-              Navigator.pop(c);
-            },
-          ),
-        ]),
-      ),
-    );
-  }
-
-  void _transcriptSheet(ChatViewModel vm, String lang) {
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ChatViewModel>();
+    final lang = context.watch<AppViewModel>().lang;
     final cs = Theme.of(context).colorScheme;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (c) => SizedBox(
-        height: MediaQuery.of(c).size.height * 0.7,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    _toEnd();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.tutor.name),
+        actions: [
+          IconButton(
+            tooltip: S.t('end_chat', lang),
+            icon: const Icon(Icons.assignment_turned_in_outlined),
+            onPressed: vm.messages.length < 2 ? null : () => _summary(vm, lang),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
           children: [
-            Text(S.t('transcript', lang), style: Theme.of(c).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            for (final m in vm.messages)
-              Column(
-                crossAxisAlignment: m.fromUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(children: [
+                TutorAvatar(tutor: widget.tutor, mood: vm.mood, size: 110),
+                const SizedBox(height: 4),
+                Text('${widget.tutor.role(lang)}  ·  ${widget.topic.title(lang)}',
+                    style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
+              ]),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(12),
                 children: [
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(c).size.width * 0.8),
-                    decoration: BoxDecoration(
-                      color: m.fromUser ? cs.primary : cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(16),
+                  for (final m in vm.messages) _bubble(context, m, vm, lang, cs),
+                  if (vm.sending)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                              width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))),
                     ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
-                        child: m.fromUser
-                            ? Text(m.text, style: TextStyle(color: cs.onPrimary))
-                            : WordText(m.text, style: TextStyle(color: cs.onSurface)),
+                  if (vm.error != null)
+                    Card(
+                      color: cs.errorContainer,
+                      child: ListTile(
+                        title: Text(vm.error!),
+                        trailing: TextButton(
+                          onPressed: vm.retry,
+                          child: Text(S.t('retry', lang)),
+                        ),
                       ),
-                      SpeakButton(text: m.text, size: 18),
-                    ]),
-                  ),
-                  if (m.correction != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 4),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                          color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(12)),
-                      child: Text('${S.t('correction', lang)}: ${m.correction}',
-                          style: TextStyle(color: cs.onTertiaryContainer, fontSize: 13)),
                     ),
+                  if (vm.micError)
+                    Padding(
+                        padding: const EdgeInsets.all(8), child: Text(S.t('mic_error', lang))),
                 ],
               ),
+            ),
+            if (vm.listening)
+              Container(
+                width: double.infinity,
+                color: cs.primaryContainer,
+                padding: const EdgeInsets.all(10),
+                child: Text(vm.draft.isEmpty ? S.t('listening', lang) : vm.draft),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Row(children: [
+                IconButton.filledTonal(
+                  icon: Icon(vm.listening ? Icons.stop : Icons.mic),
+                  onPressed: vm.sending ? null : vm.toggleMic,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _ctrl,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    decoration: InputDecoration(
+                      hintText: S.t('type_msg', lang),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    ),
+                    onSubmitted: (t) {
+                      vm.send(t);
+                      _ctrl.clear();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  icon: const Icon(Icons.send),
+                  onPressed: vm.sending
+                      ? null
+                      : () {
+                          vm.send(_ctrl.text);
+                          _ctrl.clear();
+                        },
+                ),
+              ]),
+            ),
           ],
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<ChatViewModel>();
-    final lang = context.watch<AppViewModel>().lang;
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-
-    final ringing = vm.callState == CallState.ringing;
-    final ended = vm.callState == CallState.ended;
-    final talking = vm.mood == Mood.talking;
-    final active = ringing || (!ended && (talking || vm.listening));
-
-    String status;
-    if (ringing) {
-      status = S.t('calling', lang);
-    } else if (ended) {
-      status = S.t('call_ended', lang);
-    } else if (vm.listening) {
-      status = S.t('listening_status', lang);
-    } else if (vm.sending) {
-      status = S.t('thinking', lang);
-    } else if (talking) {
-      status = S.t('speaking', lang);
-    } else {
-      status = S.t('in_call', lang);
-    }
-
-    final tutorMsgs = vm.messages.where((m) => !m.fromUser).toList();
-    final userMsgs = vm.messages.where((m) => m.fromUser).toList();
-    final lastTutor = tutorMsgs.isEmpty ? null : tutorMsgs.last;
-    final lastUser = userMsgs.isEmpty ? null : userMsgs.last;
-
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [cs.primary.withOpacity(0.30), cs.surface],
+  Widget _bubble(BuildContext context, ChatMessage m, ChatViewModel vm, String lang, ColorScheme cs) {
+    final mine = m.fromUser;
+    return Column(
+      crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.all(12),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+          decoration: BoxDecoration(
+            color: mine ? cs.primary : cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
           ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(
+              child: Text(m.text, style: TextStyle(color: mine ? cs.onPrimary : cs.onSurface)),
+            ),
+            if (!mine)
+              InkWell(
+                onTap: () => vm.replay(m.text),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Icon(Icons.volume_up, size: 18, color: cs.onSurfaceVariant),
+                ),
+              ),
+          ]),
         ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Row(children: [
-                IconButton(
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                const Spacer(),
-                const SpeedMenuButton(),
-              ]),
-              Text(widget.tutor.name, style: tt.headlineMedium),
-              Text(widget.tutor.role(lang), style: tt.bodyMedium),
-              const SizedBox(height: 6),
-              Text(
-                ringing || ended && vm.elapsed == Duration.zero
-                    ? status
-                    : '$status · ${_fmt(vm.elapsed)}',
-                style: tt.titleMedium?.copyWith(color: cs.primary),
-              ),
-              const SizedBox(height: 16),
-              AnimatedBuilder(
-                animation: _pulse,
-                builder: (_, __) {
-                  final v = active ? _pulse.value : 0.0;
-                  return Stack(alignment: Alignment.center, children: [
-                    Container(
-                      width: 170 + 40 * v,
-                      height: 170 + 40 * v,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: cs.primary.withOpacity(active ? 0.10 + 0.15 * v : 0),
-                      ),
-                    ),
-                    TutorAvatar(
-                        tutor: widget.tutor,
-                        mood: ringing ? Mood.neutral : vm.mood,
-                        size: 140),
-                  ]);
-                },
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  child: Column(children: [
-                    if (lastTutor != null)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Expanded(child: WordText(lastTutor.text, style: tt.bodyLarge)),
-                          SpeakButton(text: lastTutor.text),
-                        ]),
-                      ),
-                    if (vm.listening)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          vm.draft.isEmpty ? S.t('listening', lang) : '"${vm.draft}"',
-                          style: tt.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-                    else if (lastUser != null) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text('${S.t('you_said', lang)}: ${lastUser.text}',
-                            style: tt.bodyMedium, textAlign: TextAlign.center),
-                      ),
-                      if (lastUser.correction != null)
-                        Container(
-                          margin: const EdgeInsets.only(top: 8),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                              color: cs.tertiaryContainer,
-                              borderRadius: BorderRadius.circular(12)),
-                          child: Text('${S.t('correction', lang)}: ${lastUser.correction}',
-                              style: TextStyle(color: cs.onTertiaryContainer, fontSize: 13)),
-                        ),
-                    ],
-                    if (vm.error != null)
-                      Card(
-                        color: cs.errorContainer,
-                        child: ListTile(
-                          title: Text(vm.error!),
-                          trailing: TextButton(
-                              onPressed: vm.retry, child: Text(S.t('retry', lang))),
-                        ),
-                      ),
-                    if (vm.micError)
-                      Padding(
-                          padding: const EdgeInsets.all(8), child: Text(S.t('mic_error', lang))),
-                  ]),
-                ),
-              ),
-              if (vm.callState == CallState.connected)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    _CallButton(
-                      icon: vm.listening ? Icons.stop : Icons.mic,
-                      label: S.t('talk', lang),
-                      active: vm.listening,
-                      onTap: vm.sending ? null : vm.toggleMic,
-                    ),
-                    _CallButton(
-                      icon: Icons.keyboard,
-                      label: S.t('keyboard', lang),
-                      onTap: () => _typeSheet(vm, lang),
-                    ),
-                    _CallButton(
-                      icon: Icons.subtitles_outlined,
-                      label: S.t('transcript', lang),
-                      onTap: () => _transcriptSheet(vm, lang),
-                    ),
-                    _CallButton(
-                      icon: Icons.hearing,
-                      label: S.t('hands_free', lang),
-                      active: vm.autoListen,
-                      onTap: vm.toggleAutoListen,
-                    ),
-                  ]),
-                ),
-              const SizedBox(height: 16),
-              if (!ended)
-                Column(children: [
-                  Material(
-                    color: Colors.red,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => _hangUp(vm, lang),
-                      child: const Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Icon(Icons.call_end, color: Colors.white, size: 32),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(S.t('hang_up', lang), style: tt.bodySmall),
-                ]),
-              const SizedBox(height: 20),
-            ],
+        if (m.correction != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.all(10),
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+            decoration: BoxDecoration(
+              color: cs.tertiaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text('${S.t('correction', lang)}: ${m.correction}',
+                style: TextStyle(color: cs.onTertiaryContainer, fontSize: 13)),
           ),
-        ),
-      ),
+      ],
     );
-  }
-}
-
-class _CallButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-  const _CallButton({required this.icon, required this.label, this.active = false, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Material(
-        color: active ? cs.primary : cs.surfaceContainerHighest,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Icon(icon, color: active ? cs.onPrimary : cs.onSurface),
-          ),
-        ),
-      ),
-      const SizedBox(height: 6),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-    ]);
   }
 }

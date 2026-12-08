@@ -7,8 +7,6 @@ import '../../domain/usecases.dart';
 import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/lesson_viewmodel.dart';
 import '../widgets/common.dart';
-import '../widgets/speak_widgets.dart';
-import '../widgets/word_text.dart';
 import 'home_view.dart';
 
 class LessonView extends StatelessWidget {
@@ -52,10 +50,7 @@ class _LessonBody extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(topic.title(lang), overflow: TextOverflow.ellipsis),
-        actions: const [SpeedMenuButton()],
-      ),
+      appBar: AppBar(title: Text(topic.title(lang))),
       body: SafeArea(child: body),
     );
   }
@@ -63,40 +58,20 @@ class _LessonBody extends StatelessWidget {
   Widget _readStage(BuildContext context, LessonViewModel vm, String lang) {
     final l = vm.lesson!;
     final tt = Theme.of(context).textTheme;
-    final es = lang == 'es';
-    final explanation = es ? l.explanationEs : l.explanationEn;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(S.t('step_read', lang), style: tt.titleLarge),
-        const SizedBox(height: 4),
-        Text(S.t('tap_word_hint', lang), style: tt.bodySmall),
         const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: WordText(l.inputText, style: tt.bodyLarge)),
-              SpeakButton(text: l.inputText),
-            ]),
-          ),
-        ),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(l.inputText, style: tt.bodyLarge))),
         const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: Text(S.t('step_rule', lang), style: tt.titleLarge)),
-          SpeakButton(text: explanation, locale: es ? 'es-ES' : 'en-US'),
-        ]),
+        Text(S.t('step_rule', lang), style: tt.titleLarge),
         const SizedBox(height: 8),
-        Text(explanation, style: tt.bodyLarge),
+        Text(lang == 'es' ? l.explanationEs : l.explanationEn, style: tt.bodyLarge),
         const SizedBox(height: 16),
         Text(S.t('examples', lang), style: tt.titleMedium),
         for (final e in l.examples)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.chevron_right),
-            title: WordText(e),
-            trailing: SpeakButton(text: e),
-          ),
+          ListTile(dense: true, leading: const Icon(Icons.chevron_right), title: Text(e)),
         const SizedBox(height: 12),
         FilledButton(onPressed: vm.nextStage, child: Text(S.t('next', lang))),
       ],
@@ -114,11 +89,7 @@ class _LessonBody extends StatelessWidget {
           Card(
             child: ListTile(
               title: Text('${v.word}  —  ${v.meaning}'),
-              subtitle: WordText(v.example),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                SpeakButton(text: v.word),
-                SpeakButton(text: v.example, icon: Icons.record_voice_over, size: 20),
-              ]),
+              subtitle: Text(v.example),
             ),
           ),
         const SizedBox(height: 12),
@@ -149,10 +120,7 @@ class _LessonBody extends StatelessWidget {
                 color: vm.selected == vm.question.answer ? Colors.green : Colors.red),
           ),
           const SizedBox(height: 4),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text(vm.question.explanation)),
-            SpeakButton(text: vm.question.explanation, locale: 'es-ES'),
-          ]),
+          Text(vm.question.explanation),
         ],
         const SizedBox(height: 16),
         vm.revealed
@@ -183,7 +151,7 @@ class _LessonBody extends StatelessWidget {
             const SizedBox(height: 24),
             if (ok)
               FilledButton.icon(
-                icon: const Icon(Icons.call),
+                icon: const Icon(Icons.forum),
                 label: Text(S.t('practice_chat', lang)),
                 onPressed: () => pickTutorAndChat(context, topic),
               )
