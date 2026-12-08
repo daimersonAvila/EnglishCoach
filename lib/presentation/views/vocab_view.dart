@@ -9,6 +9,7 @@ import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/vocab_viewmodel.dart';
 import '../widgets/common.dart';
 import '../widgets/speak_widgets.dart';
+import '../widgets/word_text.dart';
 
 class VocabView extends StatelessWidget {
   final Topic topic;
@@ -108,7 +109,7 @@ class _VocabBody extends StatelessWidget {
                               style: tt.headlineSmall?.copyWith(color: cs.primary),
                               textAlign: TextAlign.center),
                           const SizedBox(height: 12),
-                          Text(c.example,
+                          WordText(c.example,
                               style: tt.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
                               textAlign: TextAlign.center),
                           IconButton(
@@ -194,7 +195,7 @@ class _VocabBody extends StatelessWidget {
         if (vm.revealed) ...[
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: Text(c.example, style: const TextStyle(fontStyle: FontStyle.italic))),
+            Expanded(child: WordText(c.example, style: const TextStyle(fontStyle: FontStyle.italic))),
             IconButton(icon: const Icon(Icons.volume_up), onPressed: () => vm.speak(c.word)),
           ]),
           const SizedBox(height: 8),

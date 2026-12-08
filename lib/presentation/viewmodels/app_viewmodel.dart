@@ -17,9 +17,10 @@ class AppViewModel extends ChangeNotifier {
   String _userKey = '';
   String model = AppConfig.geminiModel;
   bool autoSpeak = true;
+  SpeechSpeed speed = SpeechSpeed.medium;
 
   Set<String> completed = {};
-  Cefr unlocked = Cefr.a2;
+  Cefr unlocked = Cefr.a1;
   Map<String, double> bestScores = {};
 
   String get userKey => _userKey;
@@ -37,12 +38,21 @@ class AppViewModel extends ChangeNotifier {
         _userKey = j['key'] ?? '';
         model = j['model'] ?? AppConfig.geminiModel;
         autoSpeak = j['autoSpeak'] ?? true;
+        speed = SpeechSpeed.values[((j['speed'] ?? 1) as int).clamp(0, 2)];
       }
       final p = await _storage.read('progress');
       if (p != null) {
         final j = jsonDecode(p);
         completed = Set<String>.from(j['completed'] ?? []);
-        unlocked = Cefr.values[(j['unlocked'] ?? 0).clamp(0, Cefr.values.length - 1)];
+        if (j['unlockedName'] != null) {
+          unlocked = Cefr.values.firstWhere((l) => l.name == j['unlockedName'],
+              orElse: () => Cefr.a1);
+        } else {
+          // Migración: antes del nivel A1 el índice 0 era A2.
+          const legacy = [Cefr.a2, Cefr.b1, Cefr.b2, Cefr.c1];
+          final i = ((j['unlocked'] ?? 0) as num).toInt();
+          unlocked = legacy[i < 0 ? 0 : (i > 3 ? 3 : i)];
+        }
         bestScores = Map<String, double>.from(
             (j['scores'] ?? {}).map((k, v) => MapEntry(k, (v as num).toDouble())));
       }
@@ -57,13 +67,14 @@ class AppViewModel extends ChangeNotifier {
         'key': _userKey,
         'model': model,
         'autoSpeak': autoSpeak,
+        'speed': speed.index,
       }));
 
   Future<void> _saveProgress() => _storage.write(
       'progress',
       jsonEncode({
         'completed': completed.toList(),
-        'unlocked': unlocked.index,
+        'unlockedName': unlocked.name,
         'scores': bestScores,
       }));
 
@@ -83,6 +94,12 @@ class AppViewModel extends ChangeNotifier {
     if (key != null) _userKey = key;
     if (model != null && model.trim().isNotEmpty) this.model = model.trim();
     if (autoSpeak != null) this.autoSpeak = autoSpeak;
+    notifyListeners();
+    _saveSettings();
+  }
+
+  void setSpeed(SpeechSpeed s) {
+    speed = s;
     notifyListeners();
     _saveSettings();
   }
@@ -114,7 +131,7 @@ class AppViewModel extends ChangeNotifier {
 
   Future<void> resetProgress() async {
     completed = {};
-    unlocked = Cefr.a2;
+    unlocked = Cefr.a1;
     bestScores = {};
     notifyListeners();
     await _saveProgress();

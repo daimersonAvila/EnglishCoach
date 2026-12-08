@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-enum Cefr { a2, b1, b2, c1 }
+enum Cefr { a1, a2, b1, b2, c1 }
 
 extension CefrX on Cefr {
   String get label => name.toUpperCase();
@@ -37,7 +37,7 @@ class Tutor {
     required this.persona,
     required this.ttsLocale,
     required this.sttLocale,
-    this.minLevel = Cefr.a2,
+    this.minLevel = Cefr.a1,
   });
 
   String role(String lang) => lang == 'es' ? roleEs : roleEn;

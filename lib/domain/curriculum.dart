@@ -1,10 +1,46 @@
 import 'models.dart';
 
-const _a2 = Cefr.a2, _b1 = Cefr.b1, _b2 = Cefr.b2, _c1 = Cefr.c1;
+const _a1 = Cefr.a1, _a2 = Cefr.a2, _b1 = Cefr.b1, _b2 = Cefr.b2, _c1 = Cefr.c1;
 
 /// Temario por niveles (A2 → C1).
 class Curriculum {
   static const List<Topic> topics = [
+    // ---------------- A1 ----------------
+    Topic('a1_greetings', _a1, 'Greetings and introductions', 'Saludos y presentaciones',
+        'Greeting and saying goodbye, introducing yourself, asking How are you?, spelling your name'),
+    Topic('a1_be', _a1, 'Verb to be and personal pronouns', 'Verbo to be y pronombres personales',
+        'Verb to be (am, is, are) in affirmative, negative and questions with pronouns I, you, he, she, it, we, they'),
+    Topic('a1_alphabet_numbers', _a1, 'Alphabet and numbers', 'El alfabeto y los números',
+        'The English alphabet and numbers from 0 to 100, phone numbers and ages'),
+    Topic('a1_articles', _a1, 'Articles a / an / the and plurals', 'Artículos a / an / the y plurales',
+        'Articles a, an, the and regular and common irregular plural nouns'),
+    Topic('a1_possessives', _a1, 'Possessive adjectives', 'Adjetivos posesivos',
+        'Possessive adjectives my, your, his, her, our, their and possessive \'s'),
+    Topic('a1_demonstratives', _a1, 'This, that, these, those', 'This, that, these, those',
+        'Demonstratives this, that, these, those to point at things near and far'),
+    Topic('a1_family', _a1, 'Family and people', 'La familia y las personas',
+        'Family members and describing people: age, hair, simple adjectives'),
+    Topic('a1_colors_time', _a1, 'Colors, days, months and time', 'Colores, días, meses y la hora',
+        'Colors, days of the week, months, telling the time and dates'),
+    Topic('a1_there_is', _a1, 'There is / there are', 'There is / there are',
+        'There is and there are in affirmative, negative and questions to describe places'),
+    Topic('a1_prepositions', _a1, 'Prepositions of place', 'Preposiciones de lugar',
+        'Prepositions of place: in, on, at, under, next to, between, in front of, behind'),
+    Topic('a1_present_simple', _a1, 'Present simple (I, you, we, they)', 'Presente simple (I, you, we, they)',
+        'Present simple affirmative, negative with don\'t and questions with do for daily routines'),
+    Topic('a1_present_simple_3', _a1, 'Present simple: he, she, it', 'Presente simple: he, she, it',
+        'Present simple third person singular (-s / -es), doesn\'t and does'),
+    Topic('a1_can', _a1, 'Can: ability and requests', 'Can: habilidad y peticiones',
+        'Can and can\'t for ability and for polite requests'),
+    Topic('a1_imperatives', _a1, 'Imperatives and instructions', 'Imperativos e instrucciones',
+        'Imperatives for instructions and classroom language: Open, Close, Listen, Don\'t...'),
+    Topic('a1_food', _a1, 'Food and drink', 'Comida y bebida',
+        'Food and drink vocabulary, I like / I don\'t like, ordering simply: I\'d like a...'),
+    Topic('a1_house_city', _a1, 'House, objects and the city', 'La casa, los objetos y la ciudad',
+        'Rooms and objects in the house, places in the city and their names'),
+    Topic('a1_jobs_prices', _a1, 'Jobs, countries, prices and directions', 'Trabajos, países, precios y direcciones',
+        'Jobs, countries and nationalities, asking How much is it?, and simple directions: turn left, go straight'),
+
     // ---------------- A2 ----------------
     Topic('a2_present_cont', _a2, 'Present continuous', 'Presente continuo',
         'Present continuous for actions happening now and temporary situations'),

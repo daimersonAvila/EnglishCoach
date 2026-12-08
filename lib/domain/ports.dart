@@ -22,6 +22,9 @@ abstract class AiPort {
   });
 }
 
+/// Velocidad de la voz.
+enum SpeechSpeed { slow, medium, fast }
+
 abstract class SpeechPort {
   Future<bool> init();
   bool get isListening;
@@ -31,7 +34,7 @@ abstract class SpeechPort {
     required void Function() onEnd,
   });
   Future<void> stopListening();
-  Future<void> speak(String text, String locale);
+  Future<void> speak(String text, String locale, {SpeechSpeed speed = SpeechSpeed.medium});
   Future<void> stopSpeaking();
 }
 

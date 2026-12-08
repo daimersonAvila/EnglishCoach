@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
+import 'speak_widgets.dart';
+import 'word_text.dart';
 
 /// Pregunta de opción múltiple reutilizable (lecciones y test).
 class QuestionView extends StatelessWidget {
@@ -22,7 +24,11 @@ class QuestionView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(question.question, style: Theme.of(context).textTheme.titleMedium),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: WordText(question.question, style: Theme.of(context).textTheme.titleMedium)),
+          SpeakButton(text: question.question),
+        ]),
         const SizedBox(height: 12),
         for (var i = 0; i < question.options.length; i++)
           Builder(builder: (_) {
@@ -52,6 +58,7 @@ class QuestionView extends StatelessWidget {
                   radius: 14,
                   child: Text(String.fromCharCode(65 + i)),
                 ),
+                trailing: SpeakButton(text: question.options[i], size: 20),
                 onTap: revealed ? null : () => onSelect(i),
               ),
             );

@@ -5,6 +5,7 @@ import '../../core/strings.dart';
 import '../../domain/curriculum.dart';
 import '../../domain/models.dart';
 import '../viewmodels/app_viewmodel.dart';
+import '../widgets/speak_widgets.dart';
 import '../widgets/tutor_avatar.dart';
 import 'chat_view.dart';
 import 'lesson_view.dart';
@@ -19,7 +20,7 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
-  Cefr selected = Cefr.a2;
+  late Cefr selected = context.read<AppViewModel>().unlocked;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +35,7 @@ class _HomeViewState extends State<HomeView> {
       appBar: AppBar(
         title: Text(S.t('app', lang)),
         actions: [
+          const SpeedMenuButton(),
           TextButton(
             onPressed: app.toggleLang,
             child: Text(lang == 'es' ? 'ES | en' : 'es | EN',
@@ -127,7 +129,7 @@ class _HomeViewState extends State<HomeView> {
                                 : null,
                           ),
                           IconButton(
-                            icon: const Icon(Icons.forum_outlined),
+                            icon: const Icon(Icons.call),
                             tooltip: S.t('practice_chat', lang),
                             onPressed: unlocked ? () => pickTutorAndChat(context, t) : null,
                           ),
