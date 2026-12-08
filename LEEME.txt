@@ -1,29 +1,17 @@
-CARPETA lib COMPLETA v4: mascota Lingo (chatbot flotante ES/EN)
-===============================================================
-Reemplaza TODA la carpeta "lib" de tu repositorio con la de este zip
-(Add file > Upload files > arrastra la carpeta lib > Commit changes).
-NO incluye lib/core/app_config.dart ni pubspec.yaml (para no pisar tu config).
-Incluye todo lo anterior (v3: traduccion por palabra + nivel A1).
+ARREGLO: recuperar la pantalla de llamada con los personajes
+============================================================
+Reemplaza estos 2 archivos en tu repositorio de GitHub:
+  lib/presentation/views/chat_view.dart
+  lib/presentation/viewmodels/chat_viewmodel.dart
 
-NUEVO
-  lib/domain/mascot_usecase.dart                  logica del chatbot (responde en ES y EN)
-  lib/presentation/viewmodels/mascot_viewmodel.dart  estado y mensajes
-  lib/presentation/widgets/mascot_overlay.dart    mascota flotante + panel de chat
-MODIFICADO
-  lib/main.dart                                   conecta la mascota sobre toda la app
+COMO COMPROBAR QUE QUEDARON BIEN (abre cada archivo en GitHub):
+  chat_view.dart       -> cerca de la linea 26 debe decir:  child: _CallBody(
+  chat_viewmodel.dart  -> cerca de la linea 10 debe decir:  enum CallState { ringing, connected, ended }
+Si ves otra cosa, el archivo sigue siendo el viejo.
 
-COMO SE USA
-  - Un loro flota abajo a la izquierda en todas las pantallas. Puedes ARRASTRARLO.
-  - Toca la mascota: se abre el chat. Escribe o usa el microfono.
-  - Cada respuesta trae una parte ES y una EN, cada una con su bocina.
-    El texto en ingles tambien se traduce palabra por palabra al pasar el cursor.
-  - Menu (icono de traducir): ES + EN / Solo espanol / Solo ingles.
-  - Icono de papelera: nueva conversacion. X: cerrar.
-  - Se adapta a tu nivel actual (A1...C1) al escribir la parte en ingles.
-
-IMAGENES DE LA MASCOTA (opcionales)
-  Carpeta: assets/images/characters/
-    lingo_neutral.png    (se muestra siempre)
-    lingo_thinking.png   (cuando esta pensando; si falta usa la neutral)
-  PNG cuadrado 1024x1024. Sin imagenes se muestra un loro con emoji.
-  Despues de agregar imagenes, detén y vuelve a ejecutar (no basta hot reload).
+PASOS EN GITHUB
+  1. Entra a la carpeta lib/presentation/views, pulsa Add file > Upload files,
+     arrastra chat_view.dart y confirma con Commit changes.
+  2. Repite con la carpeta lib/presentation/viewmodels y chat_viewmodel.dart.
+  3. Espera el despliegue en Vercel (Ready) y abre la web con Ctrl+Shift+R
+     o en una ventana de incognito.
