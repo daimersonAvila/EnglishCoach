@@ -135,5 +135,9 @@ class AppViewModel extends ChangeNotifier {
     bestScores = {};
     notifyListeners();
     await _saveProgress();
+    // Borra también lo que los personajes recuerdan de ti.
+    for (final t in Curriculum.tutors) {
+      await _storage.write('tutor_memory_${t.id}', '');
+    }
   }
 }

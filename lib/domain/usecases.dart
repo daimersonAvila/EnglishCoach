@@ -1,4 +1,5 @@
 import 'curriculum.dart';
+import 'memory_models.dart';
 import 'models.dart';
 import 'ports.dart';
 
@@ -49,9 +50,33 @@ class ChatUseCase {
   final AiPort ai;
   ChatUseCase(this.ai);
 
-  String _system(Tutor tutor, Topic topic) => '''You are ${tutor.name}, ${tutor.persona}.
+  /// Bloque de memoria + nivel de conversación que se agrega al prompt del tutor.
+  String _memoryBlock(TutorMemory? m) {
+    final stage = m?.stage ?? 1;
+    final b = StringBuffer();
+    if (m != null && !m.isEmpty) {
+      b.writeln(
+          'MEMORY FROM PREVIOUS CALLS (this is call #${m.calls + 1} with this learner; you already know them, so do not introduce yourself from scratch):');
+      if (m.summary.isNotEmpty) b.writeln('- Summary: ${m.summary}');
+      if (m.facts.isNotEmpty) b.writeln('- Facts about the learner: ${m.facts.join('; ')}');
+      if (m.weakPoints.isNotEmpty) {
+        b.writeln('- Weak points to gently revisit: ${m.weakPoints.join('; ')}');
+      }
+      if (m.topics.isNotEmpty) b.writeln('- Topics already covered: ${m.topics.join('; ')}');
+      if (m.asked.isNotEmpty) {
+        final recent = m.asked.length > 25 ? m.asked.sublist(m.asked.length - 25) : m.asked;
+        b.writeln(
+            '- Questions you already asked in earlier calls (NEVER repeat or rephrase them, ask NEW ones): ${recent.join(' | ')}');
+      }
+    }
+    b.writeln('CONVERSATION STAGE: $stage of 10 within this CEFR level. ${stageGuidance(stage)}');
+    return b.toString();
+  }
+
+  String _system(Tutor tutor, Topic topic, TutorMemory? memory) => '''You are ${tutor.name}, ${tutor.persona}.
 You are having a spoken-style conversation with a Spanish-speaking English learner at CEFR level ${_level(topic.level)}.
 Lesson topic to practise: ${topic.focus}.
+${_memoryBlock(memory)}
 Rules:
 - Speak ONLY English, at level ${_level(topic.level)} (short, clear sentences; vocabulary and grammar appropriate to that level).
 - Keep each reply to 1-3 sentences and always end with a question or prompt that keeps the learner talking.
@@ -66,12 +91,18 @@ Return ONLY JSON: {"reply": "...", "correction": null, "mood": "happy"}''';
     required Tutor tutor,
     required Topic topic,
     required List<ChatMessage> history,
+    TutorMemory? memory,
   }) async {
+    final returning = memory != null && !memory.isEmpty;
     final turns = <AiTurn>[
-      const AiTurn(true, '(Start the conversation with a short greeting in character and your first question.)'),
+      AiTurn(
+          true,
+          returning
+              ? '(Start the call: welcome the learner back warmly and briefly mention something from your memory of them. Do NOT introduce yourself from scratch and do NOT repeat any question you asked before. Then ask one NEW question.)'
+              : '(Start the conversation with a short greeting in character and your first question.)'),
       ...history.map((m) => AiTurn(m.fromUser, m.text)),
     ];
-    final raw = await ai.generateText(system: _system(tutor, topic), turns: turns, json: true);
+    final raw = await ai.generateText(system: _system(tutor, topic, memory), turns: turns, json: true);
     try {
       final j = decodeJsonObject(raw);
       final c = j['correction'];

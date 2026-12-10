@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/strings.dart';
 import '../../domain/curriculum.dart';
+import '../../domain/memory_models.dart';
+import '../../domain/memory_usecase.dart';
 import '../../domain/models.dart';
 import '../viewmodels/app_viewmodel.dart';
 import '../widgets/speak_widgets.dart';
@@ -167,6 +169,7 @@ class _HomeViewState extends State<HomeView> {
 /// Hoja inferior para elegir personaje y abrir la conversación.
 Future<void> pickTutorAndChat(BuildContext context, Topic topic) {
   final lang = context.read<AppViewModel>().lang;
+  final memUc = context.read<MemoryUseCase>();
   final tutors = Curriculum.tutorsFor(topic.level);
   return showModalBottomSheet(
     context: context,
@@ -183,7 +186,18 @@ Future<void> pickTutorAndChat(BuildContext context, Topic topic) {
             ListTile(
               leading: TutorAvatar(tutor: tutor, size: 48),
               title: Text(tutor.name),
-              subtitle: Text(tutor.role(lang)),
+              isThreeLine: true,
+              subtitle: FutureBuilder<TutorMemory>(
+                future: memUc.load(tutor.id),
+                builder: (_, snap) {
+                  final m = snap.data;
+                  final base = tutor.role(lang);
+                  if (m == null || m.isEmpty) return Text(base);
+                  final es = lang == 'es';
+                  return Text('$base\n${es ? 'Llamadas' : 'Calls'}: ${m.calls}'
+                      ' · ${es ? 'Nivel de conversación' : 'Conversation level'}: ${m.stage}/10');
+                },
+              ),
               onTap: () {
                 Navigator.pop(sheetCtx);
                 Navigator.push(context,

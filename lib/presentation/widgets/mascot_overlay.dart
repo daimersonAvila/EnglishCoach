@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/mascot_viewmodel.dart';
+import 'screen_reader.dart';
 import 'speak_widgets.dart';
 import 'word_text.dart';
 
@@ -20,14 +21,24 @@ class MascotHost extends StatefulWidget {
 }
 
 class _MascotHostState extends State<MascotHost> {
+  // Marca la zona "pantalla de la app" para poder leer sus textos visibles.
+  final GlobalKey _screenKey = GlobalKey();
+
   late final OverlayEntry _entry = OverlayEntry(
     builder: (_) => Stack(
       children: [
-        Positioned.fill(child: widget.child),
+        Positioned.fill(child: KeyedSubtree(key: _screenKey, child: widget.child)),
         const MascotLayer(),
       ],
     ),
   );
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<MascotViewModel>().screenReader =
+        () => readScreenTexts(_screenKey.currentContext);
+  }
 
   @override
   void didUpdateWidget(covariant MascotHost oldWidget) {
@@ -115,6 +126,7 @@ class _MascotLayerState extends State<MascotLayer> with SingleTickerProviderStat
     final media = MediaQuery.of(context);
     final size = media.size;
     const d = 64.0;
+    const fullW = d + 8 + 44; // mascota + botón de traducir
 
     if (vm.open) {
       final avail = size.height - media.viewInsets.bottom - media.padding.top - 16;
@@ -133,7 +145,7 @@ class _MascotLayerState extends State<MascotLayer> with SingleTickerProviderStat
 
     final def = Offset(12, size.height - d - 12 - media.padding.bottom);
     final p = vm.pos ?? def;
-    final x = _clampD(p.dx, 0, size.width - d);
+    final x = _clampD(p.dx, 0, size.width - fullW);
     final y = _clampD(p.dy, media.padding.top, size.height - d);
 
     return Stack(children: [
@@ -148,7 +160,7 @@ class _MascotLayerState extends State<MascotLayer> with SingleTickerProviderStat
               if (_hint) setState(() => _hint = false);
             },
             onPanUpdate: (u) => vm.move(Offset(
-              _clampD(x + u.delta.dx, 0, size.width - d),
+              _clampD(x + u.delta.dx, 0, size.width - fullW),
               _clampD(y + u.delta.dy, media.padding.top, size.height - d),
             )),
             child: AnimatedBuilder(
@@ -174,7 +186,32 @@ class _MascotLayerState extends State<MascotLayer> with SingleTickerProviderStat
                             color: Theme.of(context).colorScheme.onInverseSurface),
                       ),
                     ),
-                  const MascotFace(size: d),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const MascotFace(size: d),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: lang == 'es' ? 'Traducir pantalla' : 'Translate screen',
+                        child: Material(
+                          color: Theme.of(context).colorScheme.secondaryContainer,
+                          shape: const CircleBorder(),
+                          elevation: 4,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: vm.translateScreen,
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Icon(Icons.g_translate,
+                                  size: 24,
+                                  color: Theme.of(context).colorScheme.onSecondaryContainer),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -262,7 +299,7 @@ class _MascotPanelState extends State<_MascotPanel> {
               ),
               PopupMenuButton<MascotLang>(
                 tooltip: t('Idioma de respuesta', 'Answer language'),
-                icon: Icon(Icons.translate, color: cs.onPrimaryContainer),
+                icon: Icon(Icons.language, color: cs.onPrimaryContainer),
                 onSelected: vm.setMode,
                 itemBuilder: (_) => [
                   CheckedPopupMenuItem(
@@ -278,6 +315,11 @@ class _MascotPanelState extends State<_MascotPanel> {
                       checked: vm.mode == MascotLang.en,
                       child: Text(t('Solo inglés', 'English only'))),
                 ],
+              ),
+              IconButton(
+                tooltip: t('Traducir pantalla', 'Translate screen'),
+                icon: Icon(Icons.g_translate, color: cs.onPrimaryContainer),
+                onPressed: vm.sending ? null : vm.translateScreen,
               ),
               IconButton(
                 tooltip: t('Nueva conversación', 'New chat'),
@@ -297,7 +339,12 @@ class _MascotPanelState extends State<_MascotPanel> {
               controller: _scroll,
               padding: const EdgeInsets.all(12),
               children: [
-                for (final m in vm.messages) m.user ? _user(m, cs) : _bot(m, vm.mode, cs),
+                for (final m in vm.messages)
+                  m.user
+                      ? _user(m, cs)
+                      : (m.loading || m.pairs != null)
+                          ? _screen(m, cs, t)
+                          : _bot(m, vm.mode, cs),
                 if (vm.messages.length == 1 && !vm.sending)
                   Wrap(spacing: 8, runSpacing: 4, children: [
                     for (final s in _suggestions)
@@ -366,6 +413,79 @@ class _MascotPanelState extends State<_MascotPanel> {
             ]),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Resultado de "Traducir pantalla": cada texto original con su traducción.
+  Widget _screen(MascotMessage m, ColorScheme cs, String Function(String, String) t) {
+    final toEs = m.target == 'es';
+    Widget body;
+    if (m.loading) {
+      body = Row(mainAxisSize: MainAxisSize.min, children: [
+        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 10),
+        Text(t('Traduciendo la pantalla...', 'Translating the screen...')),
+      ]);
+    } else if (m.pairs!.isEmpty) {
+      body = Text(toEs
+          ? t('Todo en esta pantalla ya está en español.', 'Everything on this screen is already in Spanish.')
+          : t('Todo en esta pantalla ya está en inglés.', 'Everything on this screen is already in English.'));
+    } else {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < m.pairs!.length; i++) ...[
+            if (i > 0) const Divider(height: 14),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(m.pairs![i].original,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 2),
+                  Text(m.pairs![i].translated,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ]),
+              ),
+              // La bocina lee la parte que está en inglés.
+              SpeakButton(
+                text: toEs ? m.pairs![i].original : m.pairs![i].translated,
+                locale: 'en-US',
+                size: 20,
+              ),
+            ]),
+          ],
+        ],
+      );
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        constraints: const BoxConstraints(maxWidth: 400),
+        decoration: BoxDecoration(
+          color: cs.secondaryContainer.withOpacity(0.55),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.secondary.withOpacity(0.4)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.g_translate, size: 16, color: cs.secondary),
+              const SizedBox(width: 6),
+              Text(
+                t('Traducción de la pantalla', 'Screen translation'),
+                style: TextStyle(fontWeight: FontWeight.bold, color: cs.secondary),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            body,
+          ],
+        ),
       ),
     );
   }

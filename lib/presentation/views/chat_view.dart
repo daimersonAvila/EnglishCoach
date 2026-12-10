@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings.dart';
+import '../../domain/memory_usecase.dart';
 import '../../domain/models.dart';
 import '../../domain/ports.dart';
 import '../../domain/usecases.dart';
@@ -20,8 +21,8 @@ class ChatView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (c) => ChatViewModel(c.read<UseCases>().chat, c.read<SpeechPort>(),
-          c.read<AppViewModel>(), tutor, topic)
+      create: (c) => ChatViewModel(c.read<UseCases>().chat, c.read<MemoryUseCase>(),
+          c.read<SpeechPort>(), c.read<AppViewModel>(), tutor, topic)
         ..start(),
       child: _CallBody(tutor: tutor, topic: topic),
     );
@@ -72,6 +73,19 @@ class _CallBodyState extends State<_CallBody> with SingleTickerProviderStateMixi
     } catch (e) {
       text = e.toString();
     }
+    // Progreso guardado: llamadas y nivel de conversación con este personaje.
+    try {
+      final p = await vm.finish();
+      if (p != null) {
+        final es = lang == 'es';
+        text += '\n\n📈 ${es ? 'Nivel de conversación' : 'Conversation level'}: '
+            '${p.stageBefore} → ${p.stageAfter} / 10'
+            '\n📞 ${es ? 'Llamadas con' : 'Calls with'} ${widget.tutor.name}: ${p.calls}';
+        if (p.stageAfter > p.stageBefore) {
+          text += es ? '\n¡Subiste de nivel! 🎉' : '\nYou levelled up! 🎉';
+        }
+      }
+    } catch (_) {}
     if (!mounted) return;
     Navigator.pop(context); // cierra el loading
     await showDialog(

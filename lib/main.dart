@@ -7,6 +7,8 @@ import 'adapters/storage_adapter.dart';
 import 'core/app_theme.dart';
 import 'domain/ports.dart';
 import 'domain/mascot_usecase.dart';
+import 'domain/memory_usecase.dart';
+import 'domain/screen_translate_usecase.dart';
 import 'domain/translate_usecase.dart';
 import 'domain/usecases.dart';
 import 'domain/vocab_usecase.dart';
@@ -28,7 +30,7 @@ Future<void> main() async {
   // Casos de uso (dominio) conectados a los puertos
   final useCases = UseCases(GetLessonUseCase(ai, storage), ChatUseCase(ai), LevelTestUseCase(ai));
 
-  final mascot = MascotViewModel(MascotUseCase(ai), speech, app);
+  final mascot = MascotViewModel(MascotUseCase(ai), ScreenTranslateUseCase(ai), speech, app);
 
   runApp(MultiProvider(
     providers: [
@@ -37,6 +39,7 @@ Future<void> main() async {
       Provider<UseCases>.value(value: useCases),
       Provider<VocabUseCase>.value(value: VocabUseCase(ai, storage)),
       Provider<TranslateUseCase>.value(value: TranslateUseCase(ai, storage)),
+      Provider<MemoryUseCase>.value(value: MemoryUseCase(ai, storage)),
       ChangeNotifierProvider<MascotViewModel>.value(value: mascot),
     ],
     child: const EnglishCoachApp(),
